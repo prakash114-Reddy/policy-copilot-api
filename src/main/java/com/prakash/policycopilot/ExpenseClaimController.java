@@ -30,7 +30,8 @@ public class ExpenseClaimController {
     public record CreateExpenseRequest(
             @NotBlank @Email String employeeEmail,
             @NotNull @DecimalMin(value = "0.01", message = "Amount must be greater than zero") BigDecimal amount,
-            @NotBlank String category
+            @NotBlank String category,
+            String description
     ) {
     }
 

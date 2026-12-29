@@ -26,8 +26,20 @@ public class ExpenseClaim {
     @Column(nullable = false, length = 80)
     private String category;
 
+    @Column(length = 500)
+    private String description;
+
     @Column(nullable = false, length = 20)
     private String status = "SUBMITTED";
+
+    @Column(nullable = false, length = 20)
+    private String policyVerdict = "PENDING";
+
+    @Column(length = 500)
+    private String policyReason;
+
+    @Column(length = 120)
+    private String policyCitation;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
@@ -36,9 +48,14 @@ public class ExpenseClaim {
     }
 
     public ExpenseClaim(String employeeEmail, BigDecimal amount, String category) {
+        this(employeeEmail, amount, category, null);
+    }
+
+    public ExpenseClaim(String employeeEmail, BigDecimal amount, String category, String description) {
         this.employeeEmail = employeeEmail;
         this.amount = amount;
         this.category = category;
+        this.description = description;
     }
 
     public Long getId() {
@@ -57,14 +74,37 @@ public class ExpenseClaim {
         return category;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
     public String getStatus() {
         return status;
+    }
+
+    public String getPolicyVerdict() {
+        return policyVerdict;
+    }
+
+    public String getPolicyReason() {
+        return policyReason;
+    }
+
+    public String getPolicyCitation() {
+        return policyCitation;
     }
 
     public Instant getCreatedAt() {
         return createdAt;
     }
+
     public void updateStatus(String status) {
         this.status = status;
+    }
+
+    public void applyPolicyVerdict(PolicyVerdict verdict) {
+        this.policyVerdict = verdict.verdict();
+        this.policyReason = verdict.reason();
+        this.policyCitation = verdict.citation();
     }
 }

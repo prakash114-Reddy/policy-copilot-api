@@ -1,7 +1,7 @@
 package com.prakash.policycopilot;
 
-import com.prakash.policycopilot.ExpenseClaimController.CreateExpenseRequest;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,25 +12,37 @@ public class ExpenseClaimService {
     private static final Set<String> ALLOWED_STATUSES = Set.of("SUBMITTED", "APPROVED", "REJECTED");
 
     private final ExpenseClaimRepository repository;
+    private final PolicyEvaluationService policyEvaluationService;
 
-    public ExpenseClaimService(ExpenseClaimRepository repository) {
+    public ExpenseClaimService(
+            ExpenseClaimRepository repository,
+            PolicyEvaluationService policyEvaluationService
+    ) {
         this.repository = repository;
+        this.policyEvaluationService = policyEvaluationService;
     }
 
     @Transactional
-    public ExpenseClaim createClaim(CreateExpenseRequest request) {
-        String normalizedEmail = request.employeeEmail().trim().toLowerCase();
-        String normalizedCategory = request.category().trim().toUpperCase();
-        ExpenseClaim claim = new ExpenseClaim(normalizedEmail, request.amount(), normalizedCategory);
+    public ExpenseClaim createClaim(ExpenseClaimController.CreateExpenseRequest request) {
+        ExpenseClaim claim = new ExpenseClaim(
+                request.employeeEmail(),
+                request.amount(),
+                request.category(),
+                request.description()
+        );
+        PolicyVerdict verdict = policyEvaluationService.evaluate(
+                request.category(),
+                request.amount(),
+                request.description()
+        );
+        claim.applyPolicyVerdict(verdict);
         return repository.save(claim);
     }
 
-    @Transactional(readOnly = true)
     public List<ExpenseClaim> listClaims() {
         return repository.findAll();
     }
 
-    @Transactional(readOnly = true)
     public ExpenseClaim getClaim(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Expense claim not found: " + id));
@@ -38,13 +50,12 @@ public class ExpenseClaimService {
 
     @Transactional
     public ExpenseClaim updateStatus(Long id, String status) {
-        String normalizedStatus = status == null ? "" : status.trim().toUpperCase();
-        if (!ALLOWED_STATUSES.contains(normalizedStatus)) {
-            throw new IllegalArgumentException(
-                    "Invalid status '" + status + "'. Allowed: SUBMITTED, APPROVED, REJECTED");
+        String normalized = status.trim().toUpperCase(Locale.ROOT);
+        if (!ALLOWED_STATUSES.contains(normalized)) {
+            throw new IllegalArgumentException("Invalid status: " + status);
         }
         ExpenseClaim claim = getClaim(id);
-        claim.updateStatus(normalizedStatus);
+        claim.updateStatus(normalized);
         return repository.save(claim);
     }
 }
